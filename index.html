@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>团队工作时间追踪系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary: #3f51b5;
+            --primary-dark: #303f9f;
+            --secondary: #ff4081;
+            --light-bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --text-light: #777777;
+            --success: #4caf50;
+            --danger: #f44336;
+            --warning: #ff9800;
+            --border: #e0e0e0;
+        }
+        
+        body {
+            background-color: var(--light-bg);
+            min-height: 100vh;
+            color: var(--text);
+        }
+        
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 260px;
+            background-color: var(--primary);
+            color: white;
+            padding: 25px 0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+        
+        .logo {
+            padding: 0 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 25px;
+        }
+        
+        .logo h1 {
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo i {
+            background: var(--secondary);
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .user-menu {
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0,0,0,0.1);
+            margin: 0 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .user-menu:hover {
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--success), var(--primary-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .nav-menu {
+            flex: 1;
+        }
+        
+        .nav-item {
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .nav-item i {
+            width: 25px;
+            text-align: center;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+        
+        /* 页面标题 */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .page-header h2 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        /* 卡片通用样式 */
+        .card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        
+        .card-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .card-body {
+            padding: 25px;
+        }
+        
+        /* 时间追踪面板 */
+        .time-tracking-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .tracking-card {
+            padding: 25px;
+            border-radius: 15px;
+            background: var(--card-bg);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        
+        .tracking-card h4 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--text-light);
+        }
+        
+        .tracking-card .time {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        /* 实时状态面板 */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .status-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+        
+        .status-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+        
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--text-light);
+        }
+        
+        .status-indicator.working {
+            background: var(--success);
+        }
+        
+        .status-indicator.offline {
+            background: var(--text-light);
+        }
+        
+        .status-card .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .status-card .user-info {
+            flex: 1;
+        }
+        
+        .status-card .user-info .name {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+        
+        .status-card .user-info .status {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+        
+        .status-card .time-info {
+            text-align: right;
+        }
+        
+        .status-card .time-info .current-time {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 3px;
+        }
+        
+        .status-card .time-info .total-time {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+        
+        /* 用户历史记录 */
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .history-table th, 
+        .history-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .history-table th {
+            font-weight: 600;
+            color: var(--text-light);
+            background: rgba(0,0,0,0.02);
+        }
+        
+        .history-table tr:hover {
+            background: rgba(0,0,0,0.02);
+        }
+        
+        .tag {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .tag-start {
+            background: rgba(76, 175, 80, 0.15);
+            color: var(--success);
+        }
+        
+        .tag-end {
+            background: rgba(244, 67, 54, 0.15);
+            color: var(--danger);
+        }
+        
+        /* 用户登录界面 */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #3f51b5 0%, #ff4081 100%);
+            padding: 20px;
+        }
+        
+        .login-box {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .login-header {
+            background: var(--primary);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+        
+        .login-header h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .login-body {
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.2);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .login-btn:hover {
+            background: var(--primary-dark);
+        }
+        
+        .divider {
+            text-align: center;
+            position: relative;
+            margin: 25px 0;
+            color: var(--text-light);
+        }
+        
+        .divider::before, .divider::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 40%;
+            height: 1px;
+            background: var(--border);
+        }
+        
+        .divider::before {
+            left: 0;
+        }
+        
+        .divider::after {
+            right: 0;
+        }
+        
+        .switch-mode {
+            text-align: center;
+            margin-top: 20px;
+            color: var(--text-light);
+        }
+        
+        .switch-mode a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        /* 用户选择器 */
+        .user-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .user-selector .btn {
+            border-radius: 10px;
+        }
+        
+        /* 管理员控制面板 */
+        .admin-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .admin-stats {
+            display: flex;
+            gap: 25px;
+            text-align: center;
+        }
+        
+        .stat-item {
+            padding: 10px 20px;
+        }
+        
+        .stat-item .number {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .stat-item .label {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录界面 -->
+    <div id="loginPage" class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <h2>团队工作时间追踪</h2>
+                <p>登录账户开始追踪工作时间</p>
+            </div>
+            <div class="login-body">
+                <div class="form-group">
+                    <label for="email">邮箱地址</label>
+                    <input type="email" id="email" class="form-control" placeholder="输入您的邮箱">
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" class="form-control" placeholder="输入您的密码">
+                </div>
+                <button id="loginBtn" class="login-btn">登录</button>
+                <div class="divider">或</div>
+                <button id="adminLogin" class="login-btn" style="background: var(--warning);">管理员登录</button>
+                <div class="switch-mode">
+                    没有账户? <a href="#" id="signupLink">注册新账户</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主应用界面 -->
+    <div id="appPage" class="container" style="display: none;">
+        <div class="sidebar">
+            <div class="logo">
+                <h1><i class="fas fa-clock"></i> 工时追踪</h1>
+            </div>
+            
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">雪</div>
+                <div class="user-info">
+                    <div class="name" id="userName">雪野 (用户)</div>
+                    <div class="role" id="userRole">普通用户</div>
+                </div>
+            </div>
+            
+            <div class="nav-menu">
+                <div class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-home"></i> 工作台
+                </div>
+                <div class="nav-item" data-page="history">
+                    <i class="fas fa-history"></i> 打卡记录
+                </div>
+                <div class="nav-item" id="adminLink" style="display: none;" data-page="admin">
+                    <i class="fas fa-user-shield"></i> 管理员面板
+                </div>
+                <div class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i> 账户设置
+                </div>
+            </div>
+            
+            <div class="nav-item" id="logoutBtn">
+                <i class="fas fa-sign-out-alt"></i> 退出登录
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- 用户工作台 -->
+            <div id="dashboardPage">
+                <div class="page-header">
+                    <h2><i class="fas fa-clock"></i> 工作记录</h2>
+                    <div id="currentDate" class="current-date">2023年9月15日 星期五</div>
+                </div>
+                
+                <div class="time-tracking-panel">
+                    <div class="tracking-card">
+                        <h4>本次工作时长</h4>
+                        <div class="time" id="currentSessionTime">00:00:00</div>
+                        <div class="action-buttons">
+                            <button id="startBtn" class="btn btn-primary">
+                                <i class="fas fa-play"></i> 上班打卡
+                            </button>
+                            <button id="endBtn" class="btn btn-danger" disabled>
+                                <i class="fas fa-stop"></i> 下班打卡
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="tracking-card">
+                        <h4>今日总工作时长</h4>
+                        <div class="time" id="totalTime">02:18:45</div>
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary">
+                                <i class="fas fa-chart-line"></i> 查看统计
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3>今日打卡记录</h3>
+                        <button class="btn">
+                            <i class="fas fa-sync"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>操作</th>
+                                    <th>时间</th>
+                                    <th>时长</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="tag tag-start">上班打卡</span></td>
+                                    <td>09:05:32</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="tag tag-end">下班打卡</span></td>
+                                    <td>12:08:45</td>
+                                    <td>03:03:13</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="tag tag-start">上班打卡</span></td>
+                                    <td>13:30:12</td>
+                                    <td>-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 管理员面板 -->
+            <div id="adminPage" style="display: none;">
+                <div class="page-header">
+                    <h2><i class="fas fa-user-shield"></i> 管理员面板</h2>
+                    <div class="tools">
+                        <button class="btn btn-primary">
+                            <i class="fas fa-plus"></i> 添加用户
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-controls">
+                    <div class="user-selector">
+                        <button class="btn btn-primary active">全部用户</button>
+                        <button class="btn">工作中</button>
+                        <button class="btn">离线</button>
+                        <button class="btn">异常状态</button>
+                    </div>
+                    
+                    <div class="admin-stats">
+                        <div class="stat-item">
+                            <div class="number">6</div>
+                            <div class="label">总用户数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number">2</div>
+                            <div class="label">正在工作</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number">8.2h</div>
+                            <div class="label">平均工作时长</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3>用户实时状态</h3>
+                        <span>最近更新: 刚刚</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="status-grid">
+                            <!-- 用户状态卡片 -->
+                            <div class="status-card">
+                                <div class="status-indicator working"></div>
+                                <div class="avatar">雪</div>
+                                <div class="user-info">
+                                    <div class="name">雪野</div>
+                                    <div class="status">工作中，已连续工作 2小时18分</div>
+                                </div>
+                                <div class="time-info">
+                                    <div class="current-time">工作状态</div>
+                                    <div class="total-time">今日: 05:26:43</div>
+                                </div>
+                            </div>
+                            
+                            <div class="status-card">
+                                <div class="status-indicator"></div>
+                                <div class="avatar">张</div>
+                                <div class="user-info">
+                                    <div class="name">张明</div>
+                                    <div class="status">离线，最后在线: 1小时前</div>
+                                </div>
+                                <div class="time-info">
+                                    <div class="current-time">离线</div>
+                                    <div class="total-time">今日: 03:15:22</div>
+                                </div>
+                            </div>
+                            
+                            <div class="status-card">
+                                <div class="status-indicator working"></div>
+                                <div class="avatar">李</div>
+                                <div class="user-info">
+                                    <div class="name">李华</div>
+                                    <div class="status">工作中，已连续工作 1小时45分</div>
+                                </div>
+                                <div class="time-info">
+                                    <div class="current-time">工作状态</div>
+                                    <div class="total-time">今日: 06:12:08</div>
+                                </div>
+                            </div>
+                            
+                            <div class="status-card">
+                                <div class="status-indicator"></div>
+                                <div class="avatar">王</div>
+                                <div class="user-info">
+                                    <div class="name">王芳</div>
+                                    <div class="status">离线，最后在线: 5分钟前</div>
+                                </div>
+                                <div class="time-info">
+                                    <div class="current-time">离线</div>
+                                    <div class="total-time">今日: 04:52:17</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 其他页面占位符 -->
+            <div id="historyPage" style="display: none;">
+                <!-- 历史记录页面内容 -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟用户数据（实际应用中应从API获取）
+        const users = [
+            { id: 1, name: "雪野", role: "user", email: "user@example.com", avatar: "雪", workStatus: "working" },
+            { id: 2, name: "张明", role: "user", email: "zhang@example.com", avatar: "张", workStatus: "offline" },
+            { id: 3, name: "李华", role: "user", email: "li@example.com", avatar: "李", workStatus: "working" },
+            { id: 4, name: "王芳", role: "user", email: "wang@example.com", avatar: "王", workStatus: "offline" }
+        ];
+        
+        // 用户打卡记录数据
+        const userRecords = {
+            1: [
+                { type: "start", time: "2023-09-15T09:05:32Z" },
+                { type: "end", time: "2023-09-15T12:08:45Z" },
+                { type: "start", time: "2023-09-15T13:30:12Z" }
+            ],
+            2: [
+                { type: "start", time: "2023-09-15T08:45:11Z" },
+                { type: "end", time: "2023-09-15T12:30:22Z" }
+            ],
+            3: [
+                { type: "start", time: "2023-09-15T09:20:10Z" },
+                { type: "end", time: "2023-09-15T11:45:31Z" },
+                { type: "start", time: "2023-09-15T13:15:44Z" }
+            ]
+        };
+        
+        // 当前登录用户
+        let currentUser = {
+            id: 1,
+            name: "雪野",
+            role: "user",
+            avatar: "雪"
+        };
+        
+        // 显示/隐藏页面
+        document.getElementById('loginBtn').addEventListener('click', function() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appPage').style.display = 'flex';
+            
+            // 如果是管理员
+            if (currentUser.role === 'admin') {
+                document.getElementById('adminLink').style.display = 'flex';
+            }
+            
+            updateUserInfo();
+        });
+        
+        // 管理员登录
+        document.getElementById('adminLogin').addEventListener('click', function() {
+            currentUser = { id: 99, name: "管理员", role: "admin", avatar: "管" };
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appPage').style.display = 'flex';
+            document.getElementById('adminLink').style.display = 'flex';
+            updateUserInfo();
+            switchPage('admin');
+        });
+        
+        // 更新用户信息显示
+        function updateUserInfo() {
+            document.getElementById('userName').textContent = currentUser.name + 
+                (currentUser.role === 'admin' ? ' (管理员)' : ' (用户)');
+            document.getElementById('userAvatar').textContent = currentUser.avatar;
+            document.getElementById('userRole').textContent = currentUser.role === 'admin' ? '管理员账户' : '普通用户';
+        }
+        
+        // 退出登录
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            document.getElementById('appPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex';
+        });
+        
+        // 页面导航
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const page = this.getAttribute('data-page');
+                switchPage(page);
+                
+                // 更新激活状态
+                document.querySelectorAll('.nav-item').forEach(nav => {
+                    nav.classList.remove('active');
+                });
+                this.classList.add('active');
+            });
+        });
+        
+        // 切换页面
+        function switchPage(page) {
+            document.querySelectorAll('[id$="Page"]').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            if (page === 'admin') {
+                document.getElementById('adminPage').style.display = 'block';
+            } else if (page === 'dashboard') {
+                document.getElementById('dashboardPage').style.display = 'block';
+            } else if (page === 'history') {
+                document.getElementById('historyPage').style.display = 'block';
+            }
+        }
+        
+        // 打卡功能
+        let timer = null;
+        let startTime = null;
+        
+        document.getElementById('startBtn').addEventListener('click', startTracking);
+        document.getElementById('endBtn').addEventListener('click', stopTracking);
+        
+        function startTracking() {
+            startTime = new Date();
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('endBtn').disabled = false;
+            
+            // 更新时间显示
+            updateSessionTime();
+            
+            // 开始定时器
+            if (timer) clearInterval(timer);
+            timer = setInterval(updateSessionTime, 1000);
+        }
+        
+        function stopTracking() {
+            if (timer) clearInterval(timer);
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('endBtn').disabled = true;
+            
+            // 记录打卡信息
+            const endTime = new Date();
+            const duration = (endTime - startTime) / 1000; // 单位：秒
+            
+            alert(`本次工作时长: ${formatTime(duration)}`);
+        }
+        
+        function updateSessionTime() {
+            const currentTime = new Date();
+            const elapsed = Math.floor((currentTime - startTime) / 1000); // 单位：秒
+            document.getElementById('currentSessionTime').textContent = formatTime(elapsed);
+        }
+        
+        function formatTime(seconds) {
+            const hrs = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            return `${padZero(hrs)}:${padZero(mins)}:${padZero(secs)}`;
+        }
+        
+        function padZero(num) {
+            return num.toString().padStart(2, '0');
+        }
+        
+        // 显示当前日期
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long'
+            };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN', options);
+        }
+        
+        // 初始化
+        updateCurrentDate();
+        setInterval(updateCurrentDate, 60000); // 每分钟更新一次日期显示
+        
+        // 如果是管理员，显示用户实时状态
+        function renderAdminDashboard() {
+            if (currentUser.role === 'admin') {
+                // 实际应用中这里应从API获取所有用户状态
+                const grid = document.querySelector('.status-grid');
+                grid.innerHTML = '';
+                
+                users.forEach(user => {
+                    const statusText = user.workStatus === 'working' ? 
+                        '工作中' : '离线';
+                    
+                    const statusClass = user.workStatus === 'working' ? 
+                        'working' : '';
+                    
+                    const card = document.createElement('div');
+                    card.className = 'status-card';
+                    card.innerHTML = `
+                        <div class="status-indicator ${statusClass}"></div>
+                        <div class="avatar">${user.avatar}</div>
+                        <div class="user-info">
+                            <div class="name">${user.name}</div>
+                            <div class="status">${getStatusText(user)}</div>
+                        </div>
+                        <div class="time-info">
+                            <div class="current-time">${statusText}</div>
+                            <div class="total-time">今日: ${getRandomTime()}</div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+        }
+        
+        function getStatusText(user) {
+            if (user.workStatus === 'working') {
+                return '工作中，已连续工作 ' + getRandomWorkingTime();
+            } else {
+                return '离线，最后在线: ' + getRandomLastSeen();
+            }
+        }
+        
+        function getRandomWorkingTime() {
+            const hours = Math.floor(Math.random() * 4);
+            const mins = Math.floor(Math.random() * 60);
+            return `${hours}小时${mins}分`;
+        }
+        
+        function getRandomLastSeen() {
+            const times = ['5分钟前', '18分钟前', '1小时前', '2小时前', '30分钟前'];
+            return times[Math.floor(Math.random() * times.length)];
+        }
+        
+        function getRandomTime() {
+            const hours = Math.floor(Math.random() * 7) + 1;
+            const mins = Math.floor(Math.random() * 60);
+            const secs = Math.floor(Math.random() * 60);
+            return `${padZero(hours)}:${padZero(mins)}:${padZero(secs)}`;
+        }
+        
+        // 页面加载时显示登录界面
+        document.getElementById('loginPage').style.display = 'flex';
+        document.getElementById('appPage').style.display = 'none';
+    </script>
+</body>
+</html>
